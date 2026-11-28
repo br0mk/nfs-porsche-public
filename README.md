@@ -1,5 +1,13 @@
 # NFS5 Format Tools
 
+**[Play in your browser](https://nfspu.online/) · [Russian version](https://nfspu.xyz/)**
+
+No installation required. Use a keyboard or on-screen controls. Saves are stored
+in your browser; download a backup from the game panel.
+
+The links above open the separately hosted browser game. This repository contains
+the format tools described below.
+
 Unofficial Python and Swift tools for inspecting data formats used by the PC
 edition of *Need for Speed: Porsche Unleashed* (2000). Includes readers, model
 exporters, and a command-line tool for comparing the Swift and Python output.
