@@ -1,0 +1,57 @@
+<style>
+.app,.app.logs-hidden,.app.controls-hidden,.app.controls-hidden.logs-hidden {display:block;position:relative;padding:0;height:100dvh;background:var(--bg);}
+.app .stage {position:absolute;inset:0 44px;}
+.app .side {flex-direction:column;flex-wrap:nowrap;position:absolute;inset:0 auto 0 44px;width:min(280px,calc(100% - 88px));padding:12px;background:var(--panel);z-index:5;overflow:auto;box-shadow:8px 0 24px #0008;}
+.app #log {position:absolute;inset:0 44px 0 auto;width:min(360px,calc(100% - 88px));z-index:6;border:1px solid var(--line);}
+.app.controls-hidden .side,.app.logs-hidden #log {display:none;}
+.view-toolbar {position:absolute;inset:0;pointer-events:none;z-index:10;}
+.view-toolbar button,.view-toolbar select {pointer-events:auto;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;}
+.view-toolbar button {position:absolute;width:36px;height:42px;padding:0;text-align:center;font-size:22px;}
+.view-toolbar .view-controls {left:4px;top:max(30%,env(safe-area-inset-top));}
+.view-toolbar .view-logs {right:4px;top:max(30%,env(safe-area-inset-top));}
+.view-toolbar .view-full {left:4px;top:calc(max(30%,env(safe-area-inset-top)) + 48px);}
+.view-toolbar button:focus-visible,.view-language:focus-visible {outline:2px solid var(--accent);}
+.view-language {width:100%;padding:8px;margin:0 0 10px;font:inherit;background:var(--bg);color:var(--fg);}
+.view-message {position:absolute;bottom:10px;left:48px;right:48px;color:var(--fg);background:var(--panel);font-size:12px;}
+.view-message:empty {display:none;}
+.app:fullscreen {width:100%;height:100%;}
+.app:fullscreen.controls-hidden.logs-hidden .stage {inset:0!important;}
+.app:fullscreen .screen {width:100cqw;height:100cqh;aspect-ratio:auto;}
+@media(min-width:900px){.app:not(.controls-hidden) .stage {left:336px;}.app:not(.logs-hidden) .stage {right:416px;}}
+</style>
+<script>
+(() => {
+ const app=document.querySelector('.app'), side=app.querySelector('.side'), canvas=document.getElementById('screen');
+ const en=true; const t=window.nfspuTranslate||((s)=>s);
+ const labels=en?['Hide controls','Show controls','Show logs','Hide logs','Full screen','Exit full screen','Full screen is unavailable in this browser.']:['Скрыть панель','Показать панель','Показать логи','Скрыть логи','Полный экран','Выйти из полного экрана','Полный экран недоступен в этом браузере.'];
+ side.id=side.id||'game-controls';
+ const language=document.createElement('select'); language.className='view-language notranslate'; language.setAttribute('translate','no');
+ language.setAttribute('aria-label',t('Language (restarts the game)')); language.title=t('Language (restarts the game)');
+ for(const [value,name] of [['zh','中文 (Chinese)'],['pl','Polski (Polish)'],['en','English'],['hu','Magyar (Hungarian)'],['cs','Čeština (Czech)'],['bg','Български (Bulgarian)'],['ru','Русский (Russian)'],['de','Deutsch (German)'],['ro','Română (Romanian)'],['pt','Português do Brasil (Brazilian Portuguese)']]){const option=document.createElement('option');option.value=value;option.lang=value;option.setAttribute('translate','no');option.textContent=name;language.append(option);}
+ language.value=document.documentElement.lang.split('-')[0];
+ const languageLabel=document.createElement('label');languageLabel.textContent=t('Language (restarts the game)');languageLabel.append(language);side.prepend(languageLabel);
+ language.onchange=()=>{const url=new URL(location.href);url.searchParams.set('lang',language.value);location.assign(url);};
+ const toolbar=document.createElement('nav'); toolbar.className='view-toolbar'; toolbar.setAttribute('aria-label',en?'Game view':'Вид игры');
+ const controls=document.createElement('button'), logs=document.createElement('button'), full=document.createElement('button'), message=document.createElement('span');
+ controls.className='view-controls';logs.className='view-logs';full.className='view-full';controls.setAttribute('aria-controls',side.id); logs.setAttribute('aria-controls','log'); message.className='view-message'; message.setAttribute('role','status');
+ toolbar.append(controls,logs,full,message); app.prepend(toolbar);
+ app.classList.add('logs-hidden');
+ try { app.classList.toggle('controls-hidden',localStorage.getItem('nfspu-controls-hidden')==='1'); } catch {}
+ function render(){
+  const hidden=app.classList.contains('controls-hidden'), logHidden=app.classList.contains('logs-hidden');
+  controls.textContent='☰';controls.title=t(labels[hidden?1:0]);controls.setAttribute('aria-label',controls.title); controls.setAttribute('aria-expanded',String(!hidden));
+  logs.textContent='☰';logs.title=t(labels[logHidden?2:3]);logs.setAttribute('aria-label',logs.title); logs.setAttribute('aria-expanded',String(!logHidden));
+  full.textContent=document.fullscreenElement?'⤡':'⤢';full.title=t(labels[document.fullscreenElement?5:4]);full.setAttribute('aria-label',full.title);
+ }
+ controls.onclick=()=>{app.classList.toggle('controls-hidden');try{localStorage.setItem('nfspu-controls-hidden',app.classList.contains('controls-hidden')?'1':'0');}catch{}render();canvas.focus();};
+ logs.onclick=()=>{app.classList.toggle('logs-hidden');render();canvas.focus();};
+ full.onclick=async()=>{try{message.textContent='';if(document.fullscreenElement)await document.exitFullscreen();else await app.requestFullscreen();canvas.focus();}catch{message.textContent=t(labels[6]);}};
+ let previous=null;
+ document.addEventListener('fullscreenchange',()=>{
+  if(document.fullscreenElement===app){previous=[app.classList.contains('controls-hidden'),app.classList.contains('logs-hidden')];app.classList.add('controls-hidden','logs-hidden');}
+  else if(previous){app.classList.toggle('controls-hidden',previous[0]);app.classList.toggle('logs-hidden',previous[1]);previous=null;}
+  render();canvas.focus();
+ });
+ render();
+})();
+</script>

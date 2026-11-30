@@ -93,3 +93,9 @@ python scripts/check_publication.py
 The checker validates the staged file inventory and catches common accidental
 additions. It is not a legal opinion or provenance detector. Review new files before
 adding them to the inventory.
+
+## Browser shell
+
+The [browser source](browser/README.md) contains the site UI, hosting Worker and
+preview-only Enhanced graphics integration. Game data and compiled game builds
+are supplied separately.

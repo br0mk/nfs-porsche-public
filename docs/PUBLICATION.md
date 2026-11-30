@@ -32,8 +32,10 @@ The following are deliberately absent, including from this repository's history:
   old dashboards, and development history.
 - Downloaded toolchains, SDKs, dependency source, installed packages, and build products.
 
-The native game host, recompiler, and platform-specific PS4/web game ports are not
-part of this release. Their omission is a conservative scope decision, not a finding
+The native game host, recompiler, and platform-specific compiled game ports are not
+part of this release. The browser directory adds independent page, WebGPU renderer,
+Cloudflare hosting, input controls and synthetic tests; no translated executable
+functions, game data or compiled binaries are included. Their omission is a conservative scope decision, not a finding
 that every independent tool in those components is infringing.
 
 ## Why choosing a license is not enough

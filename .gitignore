@@ -42,3 +42,10 @@ __pycache__/
 *.app/
 .DS_Store
 .idea/
+
+.env*
+/browser/deployment/releases/
+/browser/deployment/game-release.json
+/browser/deployment/game-preview.json
+/browser/deployment/texpack.json
+/browser/deployment/presence-db.json

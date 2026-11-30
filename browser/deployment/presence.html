@@ -1,0 +1,43 @@
+<style>
+.presence-box{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:8px;line-height:1.5}
+.presence-box h2{font-size:13px;margin:0 0 6px}.presence-counts{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin:0}.presence-counts dd{margin:0;font-variant-numeric:tabular-nums;color:var(--accent)}.presence-note{color:var(--dim);margin:6px 0 0;font-size:11px}
+</style>
+<script>
+(()=>{
+ const lang=document.documentElement.lang.split('-')[0];
+ const translations={
+ en:['Visitors','Now','5 min','15 min','60 min','24 hours','Visible tabs send an anonymous signal every minute. Counts are per browser and site; one person on both sites may count twice.','Temporarily unavailable'],
+ ru:['Посетители','Сейчас','5 мин','15 мин','60 мин','24 часа','Видимые вкладки отправляют анонимный сигнал раз в минуту. Учёт по браузеру и сайту: один человек на двух сайтах может учитываться дважды.','Временно недоступно'],
+ zh:['访客','当前','5分钟','15分钟','60分钟','24小时','可见标签页每分钟发送匿名信号。按浏览器和网站统计，同一人访问两个网站可能计为两人。','暂时不可用'],
+ pl:['Odwiedzający','Teraz','5 min','15 min','60 min','24 godziny','Widoczne karty wysyłają anonimowy sygnał co minutę. Liczymy przeglądarki i strony; jedna osoba na obu stronach może być liczona dwukrotnie.','Chwilowo niedostępne'],
+ hu:['Látogatók','Most','5 perc','15 perc','60 perc','24 óra','A látható lapok percenként névtelen jelet küldenek. Böngészőnként és oldalanként számolunk; egy ember két oldalon kétszer szerepelhet.','Átmenetileg nem elérhető'],
+ cs:['Návštěvníci','Nyní','5 min','15 min','60 min','24 hodin','Viditelné karty posílají anonymní signál každou minutu. Počítáme podle prohlížeče a webu; jeden člověk může být započítán dvakrát.','Dočasně nedostupné'],
+ bg:['Посетители','Сега','5 мин','15 мин','60 мин','24 часа','Видимите раздели изпращат анонимен сигнал всяка минута. Броим по браузър и сайт; един човек на двата сайта може да се брои два пъти.','Временно недостъпно'],
+ de:['Besucher','Jetzt','5 Min.','15 Min.','60 Min.','24 Stunden','Sichtbare Tabs senden jede Minute ein anonymes Signal. Gezählt wird pro Browser und Website; eine Person auf beiden Websites kann doppelt zählen.','Vorübergehend nicht verfügbar'],
+ ro:['Vizitatori','Acum','5 min','15 min','60 min','24 ore','Filele vizibile trimit un semnal anonim pe minut. Numărăm după browser și site; aceeași persoană pe ambele site-uri poate fi numărată de două ori.','Temporar indisponibil'],
+ pt:['Visitantes','Agora','5 min','15 min','60 min','24 horas','Abas visíveis enviam um sinal anônimo por minuto. Contagem por navegador e site; uma pessoa nos dois sites pode contar duas vezes.','Temporariamente indisponível']
+ };
+ const labels=translations[lang]||translations.en;
+ const box=document.createElement('section');box.className='presence-box';box.setAttribute('aria-label',labels[0]);
+ const title=document.createElement('h2');title.textContent=labels[0];box.append(title);
+ const dl=document.createElement('dl');dl.className='presence-counts';const cells=[];
+ for(let i=1;i<=5;i++){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=labels[i];dd.textContent='—';dl.append(dt,dd);cells.push(dd);}box.append(dl);
+ const note=document.createElement('p');note.className='presence-note';note.textContent=labels[6];box.append(note);
+ document.querySelector('.side').append(box);
+ let timer,busy=false,failures=0,last=0;
+ async function update(){
+  clearTimeout(timer);if(document.hidden||busy)return;
+  if(Date.now()-last<45000){timer=setTimeout(update,60000-(Date.now()-last));return;}
+  busy=true;last=Date.now();
+  try{
+   const response=await fetch(new URL('/api/presence',location.origin),{method:'POST',credentials:'same-origin',signal:AbortSignal.timeout(10000)});
+   if(!response.ok)throw Error('presence');const data=await response.json();
+   ['now','min5','min15','min60','daily'].forEach((key,i)=>{cells[i].textContent=new Intl.NumberFormat(document.documentElement.lang).format(data.counts[key]);});
+   note.textContent=labels[6];failures=0;
+  }catch{cells.forEach(cell=>{cell.textContent='—';});note.textContent=labels[7];failures++;}
+  finally{busy=false;if(!document.hidden)timer=setTimeout(update,Math.min(300000,60000*Math.max(1,failures)));}
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(timer);else update();});
+ update();
+})();
+</script>

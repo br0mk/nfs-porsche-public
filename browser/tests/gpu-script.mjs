@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import worker from '../deployment/game-worker.mjs';
+const env={RELEASE:'web-test'};
+const gpu=await (await worker.fetch(new Request('https://nfspu-game-preview.nfspu.workers.dev/gpu.js'),env,{})).text();
+assert.ok(!gpu.includes('window.nfspuAnalog'));
+assert.ok(!gpu.includes('window.nfspuInput'));
+const page=await (await worker.fetch(new Request('https://nfspu-game-preview.nfspu.workers.dev/nfs5-page.js'),env,{})).text();
+assert.ok(page.includes("opt = {msaa:1,filter:'glide'}"));
+assert.ok(page.includes("q.get('texpack') === '1'"));
+console.log('PASS: GPU module stays isolated; conservative Enhanced defaults');
