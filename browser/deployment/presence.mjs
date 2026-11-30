@@ -6,6 +6,20 @@ const countSQL=`SELECT COUNT(*) AS daily,
  COALESCE(SUM(last_seen >= ?),0) AS min15,
  COALESCE(SUM(last_seen >= ?),0) AS min60
  FROM presence WHERE last_seen >= ?`;
+// A single database snapshot is shared by both domains and every Cloudflare location.
+// The conditional UPDATE serializes competing refreshes; a fresh snapshot scans no visitors.
+const refreshSQL=`UPDATE presence_counts SET counts=(
+ SELECT json_object('daily',daily,'now',now,'min5',min5,'min15',min15,'min60',min60)
+ FROM (${countSQL})
+), updated_at=? WHERE singleton=1 AND updated_at<=?`;
+async function presenceCounts(db,now){
+ let row=await db.prepare('SELECT counts,updated_at FROM presence_counts WHERE singleton=1').first();
+ if(!row||row.updated_at<=now-60){
+  await db.prepare(refreshSQL).bind(now-90,now-300,now-900,now-3600,now-86400,now,now-60).run();
+  row=await db.prepare('SELECT counts,updated_at FROM presence_counts WHERE singleton=1').first();
+ }
+ return row;
+}
 async function presenceResponse(request,env){
  const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...shared};
  if(!env.PRESENCE)return Response.json({error:'unavailable'},{status:503,headers});
@@ -23,6 +37,6 @@ async function presenceResponse(request,env){
    env.PRESENCE.prepare('DELETE FROM presence WHERE id IN (SELECT id FROM presence WHERE last_seen < ? LIMIT 100)').bind(now-86400)
   ]);
  }
- const counts=await env.PRESENCE.prepare(countSQL).bind(now-90,now-300,now-900,now-3600,now-86400).first();
- return Response.json({counts,updatedAt:now,currentWindowSeconds:90,dailyWindowHours:24},{headers});
+ const snapshot=await presenceCounts(env.PRESENCE,now);
+ return Response.json({counts:JSON.parse(snapshot.counts),updatedAt:snapshot.updated_at,currentWindowSeconds:90,dailyWindowHours:24,refreshSeconds:60},{headers});
 }

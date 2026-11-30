@@ -35,6 +35,7 @@ Run from this directory with Node 24 or later:
     node tests/languages.mjs
     node tests/mobile-input.mjs
     node tests/presence.mjs
+    python3 tests/presence-snapshot.py
     node tests/release.mjs
     node tests/storage-errors.mjs
     node tests/gpu-script.mjs
@@ -74,3 +75,7 @@ existing game folder prefix and does not switch production domains. New release
 Worker snapshots are written locally to ignored deployment/releases. Rollback
 requires retaining those snapshots. Do not regenerate English pages without
 reviewing the resulting source against localization transformations.
+
+Presence totals use one D1 snapshot shared by both domains. Refreshes are atomic
+and limited to once every 60 seconds; displayed totals can lag by that interval.
+Apply deployment/presence-schema.sql before deploying this Worker revision.

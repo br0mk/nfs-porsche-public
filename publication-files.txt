@@ -27,6 +27,7 @@ browser/scripts/local_preview.mjs
 browser/tests/gpu-script.mjs
 browser/tests/languages.mjs
 browser/tests/mobile-input.mjs
+browser/tests/presence-snapshot.py
 browser/tests/presence.mjs
 browser/tests/release.mjs
 browser/tests/storage-errors.mjs
